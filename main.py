@@ -16,6 +16,8 @@ def main() -> None:
     assert ENTRY, "entry must not be empty"
     assert ENTRY == ENTRY.strip(), "entry must have no leading/trailing whitespace"
     assert "\n" not in ENTRY and "\r" not in ENTRY, "entry must contain no newline"
+    # The bounty asks for a single word, so reject multi-word entries
+    # (e.g. "Petrichor rain") even though they would still write fine.
     assert len(ENTRY.split()) == 1, "entry must be exactly one word"
     assert len(ENTRY.encode("utf-8")) == 9, "entry must be exactly 9 bytes"
 
