@@ -1,39 +1,38 @@
-#!/usr/bin/env python3
-"""The Easiest Bounty in the World — one-word entry.
+"""The Easiest Bounty in the World — entry writer.
 
-Writes the entry word, exactly as-is, to /output/entry.txt with no
-trailing newline, then re-reads the file and verifies it byte-for-byte.
+Writes the single-word entry to /output/entry.txt and verifies it
+byte-for-byte before reporting success.
 """
 
-import os
+from pathlib import Path
 
 ENTRY = "Petrichor"
-OUTPUT_PATH = "/output/entry.txt"
+OUTPUT_PATH = Path("/output/entry.txt")
 
 
 def main() -> None:
-    # Gate checks on the entry itself.
-    assert ENTRY, "entry must not be empty"
-    assert ENTRY == ENTRY.strip(), "entry must have no leading/trailing whitespace"
-    assert "\n" not in ENTRY and "\r" not in ENTRY, "entry must contain no newline"
-    # The bounty asks for a single word, so reject multi-word entries
-    # (e.g. "Petrichor rain") even though they would still write fine.
-    assert len(ENTRY.split()) == 1, "entry must be exactly one word"
-    assert len(ENTRY.encode("utf-8")) == 9, "entry must be exactly 9 bytes"
+    """Write ENTRY to /output/entry.txt and verify it round-trips exactly."""
+    # The bounty wants exactly one word: no empties, no surrounding
+    # whitespace, no line breaks, and no extra words hiding inside.
+    assert ENTRY, "ENTRY must not be empty"
+    assert ENTRY == ENTRY.strip(), "ENTRY must not have leading/trailing whitespace"
+    assert "\n" not in ENTRY and "\r" not in ENTRY, "ENTRY must not contain a newline"
+    assert len(ENTRY.split()) == 1, "ENTRY must be exactly one word"
+    assert len(ENTRY.encode("utf-8")) == 9, (
+        f"ENTRY must be exactly 9 bytes in UTF-8, got {len(ENTRY.encode('utf-8'))} for {ENTRY!r}"
+    )
 
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
-        f.write(ENTRY)
-    os.chmod(OUTPUT_PATH, 0o644)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_bytes(ENTRY.encode("utf-8"))
+    OUTPUT_PATH.chmod(0o644)
 
-    # Re-read and verify byte-for-byte.
-    with open(OUTPUT_PATH, "rb") as f:
-        data = f.read()
-    assert data == ENTRY.encode("utf-8"), "written file does not match entry byte-for-byte"
-    assert len(data) == 9, "written file must be exactly 9 bytes"
-    assert oct(os.stat(OUTPUT_PATH).st_mode & 0o777) == "0o644", "file mode must be 0644"
+    # Read it back and compare byte for byte so a silent write failure
+    # cannot slip through unnoticed.
+    actual = OUTPUT_PATH.read_bytes()
+    expected = ENTRY.encode("utf-8")
+    assert actual == expected, f"round-trip mismatch: wrote {expected!r}, read back {actual!r}"
 
-    print(f"Wrote {len(data)} bytes to {OUTPUT_PATH}: {ENTRY!r}")
+    print(f"OK: wrote {ENTRY!r} ({len(expected)} bytes) to {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":
